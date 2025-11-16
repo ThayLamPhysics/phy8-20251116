@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vật Lý 8: Điện Học - Thầy Lâm</title>
+    
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- *** THÊM CẤU HÌNH MÀU MỚI *** -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'tendril': '#9eab86',       // Muted Green
+                        'cornflower': '#7b8ec8',   // Medium Blue
+                        'viola': '#b4a0c8',       // Soft Purple
+                        'rose-tan': '#b99185'     // Muted Pink/Tan
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- *** KẾT THÚC CẤU HÌNH MÀU *** -->
+
+    <!-- Cấu hình MathJax -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            chtml: {
+                fontURL: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2'
+            }
+        };
+    </script>
+    <!-- Tải MathJax để hiển thị công thức -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    
+    <!-- Tải Google Font (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Sử dụng font Inter làm font chữ mặc định */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Lớp CSS cho tab đang hoạt động */
+        .active-tab {
+            border-bottom-width: 4px;
+            --tw-border-opacity: 1;
+            border-color: rgb(123 142 200 / var(--tw-border-opacity)); /* border-cornflower */
+            --tw-text-opacity: 1;
+            color: rgb(123 142 200 / var(--tw-text-opacity)); /* text-cornflower */
+            font-weight: 700;
+        }
+
+        /* Lớp CSS cho tab di động đang hoạt động */
+        .active-mobile-tab {
+            --tw-bg-opacity: 1;
+            background-color: rgb(123 142 200 / 0.15); /* bg-cornflower/15 */
+            --tw-text-opacity: 1;
+            color: rgb(123 142 200 / var(--tw-text-opacity)); /* text-cornflower */
+            font-weight: 600;
+        }
+
+        /* --- CSS cho Mô phỏng 1: Nhiễm điện do cọ xát --- */
+        @keyframes rub {
+            0% { transform: translateX(0px); }
+            50% { transform: translateX(60px); }
+            100% { transform: translateX(0px); }
+        }
+        #sim1-ruler {
+            animation: rub 2s ease-in-out infinite;
+        }
+
+        @keyframes jump {
+            0% { transform: translate(0, 0); opacity: 1; }
+            100% { transform: translate(40px, -80px); opacity: 1; }
+        }
+        #sim1-e1 { animation: jump 1.5s 0.5s infinite ease-out; }
+        #sim1-e2 { animation: jump 1.5s 1.0s infinite ease-out; }
+        #sim1-e3 { animation: jump 1.5s 1.5s infinite ease-out; }
+
+        /* --- CSS cho Mô phỏng 2: Dòng điện --- */
+        #sim2-bulb-filament {
+            animation: glow 1s infinite alternate;
+        }
+        @keyframes glow {
+            from { stroke: #9ca3af; }
+            to { stroke: #fef08a; stroke-width: 4; }
+        }
+
+        /* --- CSS cho Mô phỏng 3: Nguồn điện --- */
+        @keyframes bubble {
+            0% { transform: translateY(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-100px); opacity: 0; }
+        }
+        .bubble {
+            animation: bubble 3s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- 1. Trang Mở Đầu (Splash Screen) -->
+    <div id="splash-screen" class="fixed inset-0 w-full h-screen flex flex-col items-center justify-center bg-gradient-to-br from-cornflower/70 via-viola/70 to-rose-tan/70 z-50 transition-all duration-700 ease-in-out">
+        <div class="text-center p-8">
+            <h1 class="text-4xl md:text-6xl font-bold text-indigo-900 mb-4">Vật Lý Lớp 8</h1>
+            <p class="text-2xl md:text-3xl text-indigo-800 font-light mb-8">Chủ đề: Dòng điện & Nguồn điện</p>
+            <p class="text-xl text-rose-tan font-medium mb-12">Với Thầy Lâm</p>
+            
+            <!-- Nút Bắt Đầu Học (Primary CTA) -->
+            <button id="start-button" class="px-10 py-4 text-lg font-bold text-white bg-gradient-to-r from-cornflower to-indigo-600 rounded-full shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-cornflower/50">
+                Bắt đầu học
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Nội Dung Chính (Ẩn ban đầu) -->
+    <div id="main-content" class="hidden transition-opacity duration-500">
+        
+        <!-- Thanh Điều Hướng Tabs -->
+        <nav class="bg-white shadow-md sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4">
+                <div class="flex justify-between items-center h-16">
+                    <!-- Title -->
+                    <div class="text-cornflower font-bold text-xl">
+                        Vật Lý 8 - Thầy Lâm
+                    </div>
+
+                    <!-- Desktop Nav (hidden on mobile) -->
+                    <div class="hidden lg:flex lg:justify-center lg:space-x-8">
+                        <button class="tab-button py-4 px-3 md:px-5 text-sm md:text-base font-medium text-gray-600 transition-colors duration-200 active-tab" data-tab="tab-gioithieu">
+                            Giới thiệu
+                        </button>
+                        <button class="tab-button py-4 px-3 md:px-5 text-sm md:text-base font-medium text-gray-600 transition-colors duration-200" data-tab="tab-nhiemdien">
+                            Nhiễm điện do cọ xát
+                        </button>
+                        <button class="tab-button py-4 px-3 md:px-5 text-sm md:text-base font-medium text-gray-600 transition-colors duration-200" data-tab="tab-dongdien">
+                            Dòng điện
+                        </button>
+                        <button class="tab-button py-4 px-3 md:px-5 text-sm md:text-base font-medium text-gray-600 transition-colors duration-200" data-tab="tab-nguondien">
+                            Nguồn điện
+                        </button>
+                        <button class="tab-button py-4 px-3 md:px-5 text-sm md:text-base font-medium text-gray-600 transition-colors duration-200" data-tab="tab-kiemtra">
+                            Kiểm tra
+                        </button>
+                    </div>
+
+                    <!-- Hamburger Button (hidden on desktop) -->
+                    <div class="lg:hidden flex items-center">
+                        <button id="hamburger-button" aria-label="Mở menu" class="p-2 rounded-md text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-cornflower">
+                            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Menu (Slidebar) -->
+            <div id="mobile-menu" class="fixed inset-y-0 left-0 w-64 bg-white shadow-xl z-50 transform -translate-x-full transition-transform duration-300 ease-in-out lg:hidden">
+                <!-- Close button -->
+                <div class="flex justify-end p-4">
+                    <button id="close-menu-button" aria-label="Đóng menu" class="p-2 rounded-md text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-cornflower">
+                        <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Vertical Nav Links -->
+                <div class="flex flex-col space-y-1 p-4">
+                    <button class="tab-button mobile-tab w-full text-left px-4 py-3 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100 active-mobile-tab" data-tab="tab-gioithieu">
+                        Giới thiệu
+                    </button>
+                    <button class="tab-button mobile-tab w-full text-left px-4 py-3 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-tab="tab-nhiemdien">
+                        Nhiễm điện do cọ xát
+                    </button>
+                    <button class="tab-button mobile-tab w-full text-left px-4 py-3 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-tab="tab-dongdien">
+                        Dòng điện
+                    </button>
+                    <button class="tab-button mobile-tab w-full text-left px-4 py-3 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-tab="tab-nguondien">
+                        Nguồn điện
+                    </button>
+                    <button class="tab-button mobile-tab w-full text-left px-4 py-3 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-tab="tab-kiemtra">
+                        Kiểm tra
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Khu Vực Hiển Thị Nội Dung Tab -->
+        <main class="max-w-7xl mx-auto p-4 md:p-8">
+
+            <!-- Tab 0: Giới thiệu -->
+            <div id="tab-gioithieu" class="tab-content bg-white p-6 md:p-8 rounded-lg shadow-lg space-y-4">
+                <h2 class="text-3xl font-bold text-cornflower mb-4">Chào các em! Thầy Lâm đây.</h2>
+                <p class="text-lg text-gray-700 leading-relaxed">
+                    Các em đã bao giờ tự hỏi tại sao khi ta cọ xát cây thước nhựa vào tóc, nó lại có thể hút được những mẩu giấy vụn chưa? Hay tại sao bóng đèn lại phát sáng khi ta bật công tắc?
+                </p>
+                <p class="text-lg text-gray-700 leading-relaxed">
+                    Thế giới chúng ta vận hành nhờ những "dòng chảy" vô hình. Giống như một dòng sông mang nước từ nguồn ra biển, trong vật lý, chúng ta có một dòng chảy đặc biệt gọi là <strong class="text-cornflower">dòng điện</strong>. Nó cũng cần có "nguồn" và "đường đi" của riêng mình.
+                </p>
+                <p class="text-lg text-gray-700 leading-relaxed">
+                    Trong câu chuyện ngụ ngôn về "Con Cáo và Chùm Nho", con cáo vì không với tới chùm nho nên tự an ủi "nho còn xanh lắm". Trong bài học của chúng ta, các hạt điện tích không "chê" như cáo, mà chúng luôn tìm cách di chuyển từ nơi thừa đến nơi thiếu, tạo nên dòng điện.
+                </p>
+                <p class="text-lg text-gray-700 leading-relaxed">
+                    Bài học hôm nay, thầy trò ta sẽ cùng nhau khám phá câu chuyện kỳ diệu về điện, từ những ma sát nhỏ bé sinh ra điện tích, đến dòng chảy mạnh mẽ thắp sáng cả thành phố. Nào, chúng ta cùng bắt đầu nhé!
+                </p>
+                <div class="bg-viola/10 border-l-4 border-viola text-purple-900 p-4 rounded-md mt-6">
+                    <p class="font-medium">Mục tiêu bài học:</p>
+                    <ul class="list-disc list-inside ml-4 mt-2">
+                        <li>Hiểu được sự nhiễm điện do cọ xát.</li>
+                        <li>Nắm được khái niệm dòng điện và quy ước chiều dòng điện.</li>
+                        <li>Biết được vai trò của nguồn điện và các loại nguồn điện cơ bản.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tab 1: Nhiễm điện do cọ xát -->
+            <div id="tab-nhiemdien" class="tab-content hidden">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Cột nội dung -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg space-y-4">
+                        <h2 class="text-3xl font-bold text-cornflower mb-4">1. Nhiễm điện do cọ xát</h2>
+                        <p class="text-lg text-gray-700">
+                            Ta có thể làm một vật nhiễm điện bằng cách cọ xát.
+                        </p>
+                        <ul class="list-disc list-inside space-y-2 text-lg ml-4">
+                            <li>Vật bị nhiễm điện (vật mang điện tích) có khả năng hút các vật nhỏ, nhẹ khác.</li>
+                            <li>Có hai loại điện tích: điện tích dương ($+$) và điện tích âm ($-$).</li>
+                            <li>Các vật nhiễm điện cùng loại thì <strong class="text-red-600">đẩy nhau</strong>.</li>
+                            <li>Các vật nhiễm điện khác loại thì <strong class="text-blue-600">hút nhau</strong>.</li>
+                        </ul>
+                        <p class="text-lg text-gray-700 pt-4">
+                            <strong class="text-cornflower">Giải thích:</strong> Thông thường, các vật trung hòa về điện (tổng điện tích dương bằng tổng điện tích âm). Khi cọ xát, các electron (điện tích âm) có thể di chuyển từ vật này sang vật kia.
+                        </p>
+                        <ul class="list-disc list-inside space-y-2 text-lg ml-4">
+                            <li>Vật nhận thêm electron sẽ nhiễm điện âm.</li>
+                            <li>Vật mất bớt electron sẽ nhiễm điện dương.</li>
+                        </ul>
+                        <p class="text-lg text-gray-700">
+                            <strong class="text-rose-tan">Ví dụ:</strong> Cọ xát thước nhựa vào mảnh vải khô. Thước nhựa nhận electron từ vải và nhiễm điện âm. Mảnh vải mất electron và nhiễm điện dương.
+                        </p>
+                    </div>
+                    <!-- Cột mô phỏng -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center justify-center">
+                        <h3 class="text-xl font-semibold text-center text-gray-700 mb-4">Mô phỏng: Cọ xát thước và vải</h3>
+                        <div class="w-full h-80 bg-tendril/10 rounded-lg border border-tendril/50 p-4">
+                            <svg id="svg-nhiemdien" width="100%" height="100%" viewBox="0 0 300 200">
+                                <!-- Vải -->
+                                <rect x="20" y="130" width="150" height="50" fill="#b4a0c8" rx="10" /> <!-- viola -->
+                                <text x="60" y="160" font-family="Arial" font-size="14" fill="white">Mảnh Vải</text>
+                                <!-- Các điện tích trên vải -->
+                                <g id="cloth-charges">
+                                    <circle cx="50" cy="120" r="5" fill="#ef4444" /> <!-- + -->
+                                    <circle cx="80" cy="120" r="5" fill="#ef4444" /> <!-- + -->
+                                    <circle cx="110" cy="120" r="5" fill="#ef4444" /> <!-- + -->
+                                    <circle cx="140" cy="120" r="5" fill="#ef4444" /> <!-- + -->
+                                    <!-- Electron sẽ 'nhảy' -->
+                                    <circle id="sim1-e1" cx="65" cy="120" r="5" fill="#3b82f6" opacity="0" /> <!-- - -->
+                                    <circle id="sim1-e2" cx="95" cy="120" r="5" fill="#3b82f6" opacity="0" /> <!-- - -->
+                                    <circle id="sim1-e3" cx="125" cy="120" r="5" fill="#3b82f6" opacity="0" /> <!-- - -->
+                                </g>
+                                
+                                <!-- Thước (sẽ di chuyển) -->
+                                <rect id="sim1-ruler" x="50" y="30" width="200" height="30" fill="#9eab86" rx="5" /> <!-- tendril -->
+                                <text x="130" y="50" font-family="Arial" font-size="14" fill="#444">Thước</text>
+                            </svg>
+                        </div>
+                        <p class="text-center text-gray-600 mt-2 italic">Xem các electron (màu xanh) nhảy từ vải sang thước khi cọ xát.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Dòng điện -->
+            <div id="tab-dongdien" class="tab-content hidden">
+                 <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Cột nội dung -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg space-y-4">
+                        <h2 class="text-3xl font-bold text-cornflower mb-4">2. Dòng điện</h2>
+                        <p class="text-lg text-gray-700">
+                            <strong class="text-cornflower">Dòng điện là dòng các điện tích dịch chuyển có hướng.</strong>
+                        </p>
+                        <p class="text-lg text-gray-700">
+                            Các dụng cụ điện hoạt động khi có dòng điện chạy qua.
+                        </p>
+                        
+                        <h3 class="text-xl font-semibold text-gray-800 pt-4">Quy ước chiều dòng điện:</h3>
+                        <div class="bg-viola/10 border-l-4 border-viola text-purple-900 p-4 rounded-md">
+                            <p class="font-medium text-lg">
+                                Chiều dòng điện (quy ước) là chiều đi từ <strong class="text-red-600">cực dương ($+$)</strong>, qua dây dẫn và các thiết bị điện, tới <strong class="text-blue-600">cực âm ($-$)</strong> của nguồn điện.
+                            </p>
+                        </div>
+                        <p class="text-lg text-gray-700">
+                            <strong class="text-rose-tan">Lưu ý:</strong> Dòng điện trong kim loại thực chất là dòng các electron tự do (mang điện âm) dịch chuyển có hướng, ngược với chiều quy ước (tức là đi từ cực âm đến cực dương).
+                        </p>
+                        
+                        <h3 class="text-xl font-semibold text-gray-800 pt-4">Cường độ dòng điện</h3>
+                        <p class="text-lg text-gray-700">
+                            Dòng điện càng mạnh thì cường độ dòng điện càng lớn.
+                        </p>
+                        <ul class="list-none bg-viola/10 p-4 rounded-md border border-viola/30">
+                            <li>Ký hiệu: $I$</li>
+                            <li>Đơn vị: Ampe (A)</li>
+                            <li>Công thức: $I = \frac{Q}{t}$</li>
+                            <li>(Trong đó $Q$ là điện lượng (C), $t$ là thời gian (s))</li>
+                        </ul>
+
+                        <!-- Nút Mở Modal Thí Nghiệm -->
+                        <div class="pt-6">
+                            <button id="open-sim-modal" class="w-full px-6 py-3 text-base font-semibold text-white bg-cornflower rounded-lg shadow-md transition-all duration-300 hover:bg-indigo-600 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-cornflower/50">
+                                Xem Thí Nghiệm Mạch Điện
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Cột mô phỏng -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center justify-center">
+                        <h3 class="text-xl font-semibold text-center text-gray-700 mb-4">Mô phỏng: Dòng điện trong mạch</h3>
+                        <div class="w-full h-80 bg-cornflower/10 rounded-lg border border-cornflower/30 p-4">
+                            <svg id="svg-dongdien" width="100%" height="100%" viewBox="0 0 300 200">
+                                <!-- Đường dẫn cho electron chạy -->
+                                <path id="wire-path" d="M 50 150 L 50 50 L 250 50 L 250 150" stroke="#9ca3af" stroke-width="4" fill="none" />
+                                
+                                <!-- Nguồn điện (Pin) -->
+                                <rect x="20" y="150" width="60" height="30" fill="#f3f4f6" stroke="#4b5563" />
+                                <rect x="35" y="145" width="30" height="5" fill="#ef4444" /> <!-- Cực + -->
+                                <text x="45" y="140" font-size="16" fill="#ef4444" font-weight="bold">+</text>
+                                <rect x="35" y="180" width="30" height="5" fill="#3b82f6" /> <!-- Cực - -->
+                                <text x="45" y="198" font-size="20" fill="#3b82f6" font-weight="bold">-</text>
+                                
+                                <!-- Bóng đèn -->
+                                <circle cx="250" cy="100" r="20" fill="none" stroke="#4b5563" stroke-width="2" />
+                                <line id="sim2-bulb-filament" x1="240" y1="100" x2="260" y2="100" stroke="#9ca3af" stroke-width="2" />
+                                <line x1="250" y1="120" x2="250" y2="150" stroke="#9ca3af" stroke-width="4" />
+
+                                <!-- Chiều dòng điện quy ước (Mũi tên Vàng) -->
+                                <path d="M 60 50 L 70 45 L 70 55 Z" fill="#b99185" /> <!-- rose-tan -->
+                                <text x="80" y="55" font-size="12" fill="#b99185">Chiều $I$ (Quy ước)</text>
+
+                                <!-- Các electron chạy -->
+                                <g>
+                                    <circle r="4" fill="#3b82f6">
+                                        <animateMotion dur="6s" repeatCount="indefinite" path="M 50 150 L 50 50 L 250 50 L 250 150" begin="0s" />
+                                    </circle>
+                                    <circle r="4" fill="#3b82f6">
+                                        <animateMotion dur="6s" repeatCount="indefinite" path="M 50 150 L 50 50 L 250 50 L 250 150" begin="1.5s" />
+                                    </circle>
+                                    <circle r="4" fill="#3b82f6">
+                                        <animateMotion dur="6s" repeatCount="indefinite" path="M 50 150 L 50 50 L 250 50 L 250 150" begin="3s" />
+                                    </circle>
+                                    <circle r="4" fill="#3b82f6">
+                                        <animateMotion dur="6s" repeatCount="indefinite" path="M 50 150 L 50 50 L 250 50 L 250 150" begin="4.5s" />
+                                    </circle>
+                                </g>
+                                <text x="60" y="70" font-size="12" fill="#3b82f6">Chiều electron (thực tế)</text>
+                            </svg>
+                        </div>
+                        <p class="text-center text-gray-600 mt-2 italic">Bóng đèn phát sáng khi có dòng điện chạy qua.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Nguồn điện -->
+            <div id="tab-nguondien" class="tab-content hidden">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Cột nội dung -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg space-y-4">
+                        <h2 class="text-3xl font-bold text-cornflower mb-4">3. Nguồn điện</h2>
+                        <p class="text-lg text-gray-700">
+                            <strong class="text-cornflower">Nguồn điện</strong> có khả năng cung cấp dòng điện để các dụng cụ điện hoạt động.
+                        </p>
+                        <p class="text-lg text-gray-700">
+                            Mỗi nguồn điện đều có <strong class="text-red-600">cực dương (+)</strong> và <strong class="text-blue-600">cực âm (-)</strong>.
+                        </p>
+                        <p class="text-lg text-gray-700">
+                            Nguồn điện duy trì một <strong class="text-rose-tan">hiệu điện thế</strong> giữa hai cực của nó. Khi nối hai cực với một mạch kín, nó sẽ tạo ra dòng điện.
+                        </p>
+
+                        <h3 class="text-xl font-semibold text-gray-800 pt-4">Một số nguồn điện thường gặp:</h3>
+                        <ul class="list-disc list-inside space-y-2 text-lg ml-4">
+                            <li><strong>Pin:</strong> Pin tròn, pin vuông, pin cúc áo... (Dùng trong đèn pin, điều khiển, đồng hồ).</li>
+                            <li><strong>Ắc quy:</strong> Dùng cho xe máy, ô tô.</li>
+                            <li><strong>Máy phát điện:</strong> Biến cơ năng thành điện năng (Nhà máy thủy điện, nhiệt điện, điện gió...).</li>
+                            <li><strong>Pin mặt trời:</strong> Biến quang năng (ánh sáng mặt trời) thành điện năng.</li>
+                        </ul>
+                    </div>
+                    <!-- Cột mô phỏng -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center justify-center">
+                        <h3 class="text-xl font-semibold text-center text-gray-700 mb-4">Mô phỏng: Bên trong Pin</h3>
+                        <div class="w-full h-80 bg-viola/10 rounded-lg border border-viola/30 p-4">
+                            <svg id="svg-nguondien" width="100%" height="100%" viewBox="0 0 300 200">
+                                <!-- Vỏ pin -->
+                                <rect x="100" y="20" width="100" height="160" fill="#e0e0e0" stroke="#555" rx="10" />
+                                <rect x="125" y="10" width="50" height="10" fill="#ef4444" rx="2" />
+                                <text x="142" y="35" font-size="20" font-weight="bold" fill="#ef4444">+</text>
+                                
+                                <text x="142" y="195" font-size="24" font-weight="bold" fill="#3b82f6">-</text>
+                                
+                                <!-- Hóa chất bên trong (tượng trưng) -->
+                                <rect x="110" y="40" width="80" height="130" fill="#b99185" opacity="0.3" /> <!-- rose-tan/30 -->
+                                <text x="120" y="110" font-size="12" fill="#713f12" font-style="italic">Chất điện phân</text>
+
+                                <!-- Bong bóng (phản ứng hóa học) -->
+                                <g>
+                                    <circle class="bubble" cx="120" cy="160" r="3" fill="#fff" style="animation-delay: 0s;" />
+                                    <circle class="bubble" cx="140" cy="160" r="4" fill="#fff" style="animation-delay: 1s;" />
+                                    <circle class="bubble" cx="160" cy="160" r="2" fill="#fff" style="animation-delay: 0.5s;" />
+                                    <circle class="bubble" cx="180" cy="160" r="3" fill="#fff" style="animation-delay: 2s;" />
+                                    <circle class="bubble" cx="130" cy="160" r="3" fill="#fff" style="animation-delay: 1.5s;" />
+                                </g>
+                            </svg>
+                        </div>
+                        <p class="text-center text-gray-600 mt-2 italic">Phản ứng hóa học bên trong pin tạo ra sự chênh lệch điện tích ở hai cực.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Kiểm tra -->
+            <div id="tab-kiemtra" class="tab-content hidden">
+                <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg space-y-4">
+                    <h2 class="text-3xl font-bold text-cornflower mb-4">Bài Kiểm Tra Tổng Hợp</h2>
+                    <p class="text-lg text-gray-700 mb-6">
+                        Hãy xem các em đã nắm vững kiến thức đến đâu. Hoàn thành bài trắc nghiệm dưới đây nhé!
+                    </p>
+                    
+                    <!-- Khung Iframe cho bài kiểm tra -->
+                    <div class="w-full h-[600px] md:h-[800px] bg-gray-200 rounded-lg shadow-inner overflow-hidden border">
+                        <iframe id="quiz-iframe" 
+                                src="about:blank" 
+                                class="w-full h-full border-0"
+                                title="Bài kiểm tra Vật Lý 8"
+                                allowfullscreen>
+                            Đang tải bài kiểm tra...
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- 3. Modal Thí Nghiệm (cho Tab 2) -->
+    <div id="sim-modal" class="fixed inset-0 w-full h-full bg-black bg-opacity-75 flex items-center justify-center z-[100] hidden p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-6xl h-full md:h-5/6 flex flex-col">
+            <!-- Tiêu đề Modal -->
+            <div class="flex justify-between items-center p-4 border-b">
+                <h3 class="text-xl font-semibold text-cornflower">Thí Nghiệm Mô Phỏng: Mạch Điện</h3>
+                <!-- Nút Đóng Modal (Secondary CTA style) -->
+                <button id="close-sim-modal" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md shadow-sm transition-colors hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400">
+                    Đóng [X]
+                </button>
+            </div>
+            <!-- Nội dung Iframe -->
+            <div class="flex-grow bg-gray-100">
+                <iframe id="modal-iframe" 
+                        src="about:blank" 
+                        class="w-full h-full border-0" 
+                        title="Mô phỏng thí nghiệm Phet"
+                        allowfullscreen>
+                    Đang tải mô phỏng...
+                </iframe>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const startButton = document.getElementById('start-button');
+            const splashScreen = document.getElementById('splash-screen');
+            const mainContent = document.getElementById('main-content');
+
+            // --- Cập nhật cho Nav di động ---
+            const hamburgerButton = document.getElementById('hamburger-button');
+            const closeMenuButton = document.getElementById('close-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            // Lấy riêng các nút của desktop và mobile để đồng bộ
+            const desktopNavButtons = document.querySelectorAll('nav .hidden.lg\\:flex .tab-button');
+            const mobileNavButtons = document.querySelectorAll('#mobile-menu .tab-button');
+            // --- Kết thúc cập nhật ---
+
+            const tabButtons = document.querySelectorAll('.tab-button'); // Vẫn chọn tất cả
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            const quizIframe = document.getElementById('quiz-iframe');
+            const quizTabId = 'tab-kiemtra';
+            let quizLoaded = false;
+
+            const openSimModalButton = document.getElementById('open-sim-modal');
+            const closeSimModalButton = document.getElementById('close-sim-modal');
+            const simModal = document.getElementById('sim-modal');
+            const modalIframe = document.getElementById('modal-iframe');
+            const modalIframeSrc = 'https://u.nobook.com/short-link/niqh1x4y';
+
+            // 1. Xử lý nút "Bắt đầu học"
+            startButton.addEventListener('click', () => {
+                // Thêm hiệu ứng mờ dần và trượt lên cho splash screen
+                splashScreen.classList.add('opacity-0', '-translate-y-full');
+                
+                // Hiển thị nội dung chính
+                mainContent.classList.remove('hidden');
+                
+                // Sau khi animation kết thúc, ẩn hoàn toàn splash screen
+                setTimeout(() => {
+                    splashScreen.classList.add('hidden');
+                }, 700); // Phải khớp với duration-700
+            });
+
+            // --- Thêm: Xử lý bật/tắt menu di động ---
+            hamburgerButton.addEventListener('click', () => {
+                mobileMenu.classList.remove('-translate-x-full');
+                mobileMenu.classList.add('translate-x-0');
+            });
+
+            const closeMobileMenu = () => {
+                mobileMenu.classList.add('-translate-x-full');
+                mobileMenu.classList.remove('translate-x-0');
+            };
+
+            closeMenuButton.addEventListener('click', closeMobileMenu);
+            // --- Kết thúc thêm ---
+
+            // 2. Xử lý chuyển tab (Đã cập nhật)
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetTabId = button.dataset.tab;
+                    
+                    // Xóa lớp active khỏi TẤT CẢ các nút (cả desktop và mobile)
+                    desktopNavButtons.forEach(btn => {
+                        btn.classList.remove('active-tab');
+                    });
+                    mobileNavButtons.forEach(btn => {
+                        btn.classList.remove('active-mobile-tab');
+                    });
+                    
+                    // Thêm lớp active cho nút được nhấp (phiên bản desktop VÀ mobile)
+                    // Dùng querySelector để tìm cả 2 nút ứng với data-tab
+                    document.querySelector(`nav .hidden.lg\\:flex .tab-button[data-tab="${targetTabId}"]`).classList.add('active-tab');
+                    document.querySelector(`#mobile-menu .tab-button[data-tab="${targetTabId}"]`).classList.add('active-mobile-tab');
+                    
+                    // Ẩn tất cả nội dung tab
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    
+                    // Hiển thị nội dung tab tương ứng
+                    document.getElementById(targetTabId).classList.remove('hidden');
+
+                    // Tải Iframe cho tab "Kiểm tra" (chỉ tải 1 lần)
+                    if (targetTabId === quizTabId && !quizLoaded) {
+                        quizIframe.src = 'https://phy8-20251116.netlify.app/';
+                        quizLoaded = true;
+                    }
+
+                    // --- Thêm: Tự động đóng menu di động sau khi nhấp ---
+                    if (button.classList.contains('mobile-tab')) {
+                        closeMobileMenu();
+                    }
+                    // --- Kết thúc thêm ---
+                });
+            });
+
+            // 3. Xử lý Modal Thí Nghiệm
+            openSimModalButton.addEventListener('click', () => {
+                if (modalIframe.src === 'about:blank') {
+                    modalIframe.src = modalIframeSrc;
+                }
+                simModal.classList.remove('hidden');
+            });
+
+            const closeModal = () => {
+                simModal.classList.add('hidden');
+                // Dừng iframe để tiết kiệm tài nguyên
+                modalIframe.src = 'about:blank';
+            };
+
+            closeSimModalButton.addEventListener('click', closeModal);
+
+            // Đóng modal khi nhấp ra ngoài
+            simModal.addEventListener('click', (e) => {
+                // Nếu click vào chính cái nền mờ (simModal) chứ không phải nội dung bên trong
+                if (e.target === simModal) {
+                    closeModal();
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
